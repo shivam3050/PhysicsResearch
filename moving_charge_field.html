@@ -1,0 +1,823 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving Charge: Propagation Delay and the Magnetic Structure</title>
+<style>
+  :root{
+    --bg:#070b17; --card:#0f1630; --card2:#131c3a; --line:#25305a;
+    --txt:#e8ecf7; --mut:#93a0c4; --blue:#4aa3ff; --orange:#ffa94d; --violet:#9b7bff; --red:#ff5d6c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#14204a 0%,var(--bg) 60%) fixed;color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",Roboto,sans-serif}
+  .app{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:clamp(20px,2.6vw,28px);margin:0 0 4px;letter-spacing:.2px}
+  .sub{margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.5;max-width:900px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:12px 16px;margin-bottom:14px}
+  .ctl{display:flex;flex-direction:column;gap:5px;min-width:170px}
+  .ctl label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+  .ctl .val{color:var(--txt);font-weight:700;letter-spacing:0;text-transform:none}
+  input[type=range]{width:260px;max-width:100%;accent-color:var(--orange)}
+  select{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+  .btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:14px;
+    font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:#4a5a9a;background:#18234a}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:var(--card2);color:var(--mut);border:0;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .seg button[aria-pressed=true]{background:linear-gradient(135deg,#6d4dff,#2f8bff);color:#fff}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .card h3{margin:2px 4px 10px;font-size:14px;font-weight:700;letter-spacing:.3px}
+  canvas{display:block;border-radius:10px;max-width:100%}
+  #stage{width:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 4px 2px;font-size:12.5px;color:var(--mut)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  .modeNote{margin:8px 4px 0;font-size:13px;color:#b9c4e6;line-height:1.45}
+  .side{display:flex;flex-direction:column;gap:14px}
+  #crosswrap{display:flex;justify-content:center}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:center}
+  .chip b{display:block;font-size:17px}
+  .chip span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+  .phase{margin:10px 4px 0;font-size:13px;color:var(--orange)}
+  .notes ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c8d1ee}
+  .notes li{margin-bottom:7px}
+  .notes b{color:#fff}
+  .foot{margin-top:8px;font-size:11.5px;color:var(--mut);line-height:1.5}
+  @media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Chalta Charge: Propagation Delay se bana "Magnetic" Structure</h1>
+  <p class="sub">Charge ke aas-paas ka electric field ek hi pal me sab jagah update nahi hota. Paas ka hissa turant badalta hai, door ka hissa
+    c ki speed se baad me. Yeh delay field ko bend/lag karta hai, aur perpendicular plane me ek gradual, fading, concentric structure banata hai, jise hum magnetic field lines kehte hain.</p>
+
+  <section class="controls">
+    <div class="ctl">
+      <label for="speed">Charge speed (v/c) <span class="val" id="speedVal">0.60 c</span></label>
+      <input id="speed" type="range" min="10" max="990" step="1" value="600">
+    </div>
+    <div class="ctl">
+      <label for="rate">Animation rate</label>
+      <select id="rate">
+        <option value="1">1x (normal)</option>
+        <option value="0.5">0.5x (slow)</option>
+        <option value="0.25">0.25x (very slow)</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <label>Controls</label>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="play">Pause</button>
+        <button class="btn" id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>View</label>
+      <div class="seg" role="group" aria-label="View mode">
+        <button id="mGradual" aria-pressed="true">Gradual Structure</button>
+        <button id="mLines" aria-pressed="false">Field Lines</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <div class="card">
+      <h3>Side view: Z-axis (motion) horizontal, perpendicular plane vertical</h3>
+      <div id="stage"><canvas id="main"></canvas></div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Updated field (near)</span>
+        <span><i style="background:var(--orange)"></i>Delay front / kink (transverse E)</span>
+        <span><i style="background:#8b95ad"></i>Old field (far, info not arrived)</span>
+        <span><i style="background:var(--violet)"></i>Gradual structure = "magnetic" loops</span>
+      </div>
+      <p class="modeNote" id="modeNote"></p>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h3>Perpendicular plane (Z-axis se dekhte hue, charge aapki taraf)</h3>
+        <div id="crosswrap"><canvas id="cross"></canvas></div>
+        <div class="chips">
+          <div class="chip"><b id="rBeta">0.60</b><span>v / c</span></div>
+          <div class="chip"><b id="rGamma">1.25</b><span>gamma</span></div>
+          <div class="chip"><b id="rBG">0.75</b><span>beta x gamma</span></div>
+        </div>
+        <div class="phase" id="rPhase"></div>
+      </div>
+
+      <div class="card notes">
+        <h3>Samajhne ke liye</h3>
+        <ul>
+          <li><b>Propagation delay:</b> field ki khabar sirf c ki speed se failti hai. Paas ka field updated, door ka field abhi purana.</li>
+          <li><b>Delay front:</b> jahan naya aur purana field milte hain, wahan line me kink aata hai. Yeh perpendicular (transverse) E hai.</li>
+          <li><b>Perpendicular plane:</b> yahi delayed distortion path ke around gradual, concentric loops jaisa dikhta hai. Isi ko hum <b>magnetic field</b> label karte hain.</li>
+          <li><b>Alag lines nahi:</b> loops koi separate physical lines nahi, ek continuous fading structure ka illustration hain (B = v x E / c<sup>2</sup>). Speed badhne par bending badhti hai.</li>
+        </ul>
+        <div class="foot">Schematic: Purcell-style construction. Gauss law se near aur far lines ke angle ka relation tan(theta) = gamma x tan(alpha).</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var main = $('main'), mctx = main.getContext('2d');
+  var cross = $('cross'), cctx = cross.getContext('2d');
+  var heat = document.createElement('canvas'), hctx = heat.getContext('2d');
+  var img = null;
+
+  var W = 900, H = 500, CW = 300, dpr = 1;
+  var beta = 0.6, playing = true, mode = 'gradual', rate = 1, T = 0;
+  var REST = 0.8, TAU = 0.22, CELL = 6, N = 16, TAU2 = Math.PI * 2;
+
+  var modeText = {
+    gradual: 'Gradual Structure: orange glow = delay front ka transverse E, violet glow = uske peeche bana gradual fading "magnetic" structure. Door jaate hue dheere dheere fade hota hai.',
+    lines: 'Field Lines: simplified picture. Delay front par line me sharp kink aata hai, aur perpendicular plane me loops discrete rings ki tarah dikhte hain (sirf illustration, real me structure continuous hai).'
+  };
+
+  function cSpeed(){ return 0.26 * W; }
+  function rMax(){ return 0.62 * W; }
+  function totalTime(){ return REST + rMax() / cSpeed() + 0.3; }
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, Math.floor($('stage').clientWidth));
+    H = Math.round(Math.max(300, Math.min(W * 0.56, 560)));
+    main.width = Math.round(W * dpr); main.height = Math.round(H * dpr);
+    main.style.width = W + 'px'; main.style.height = H + 'px';
+    CW = Math.floor(Math.max(240, Math.min(320, $('crosswrap').clientWidth)));
+    cross.width = Math.round(CW * dpr); cross.height = Math.round(CW * dpr);
+    cross.style.width = CW + 'px'; cross.style.height = CW + 'px';
+    heat.width = Math.ceil(W / CELL); heat.height = Math.ceil(H / CELL);
+    img = hctx.createImageData(heat.width, heat.height);
+    draw();
+  }
+
+  function model(){
+    var c = cSpeed(), s = T - REST;
+    var gm = 1 / Math.sqrt(1 - beta * beta);
+    var x0 = 0.2 * W, y0 = H / 2;
+    var D;
+    if (s <= 0) D = 0;
+    else if (s < TAU){ var u = s / TAU; D = TAU * (u * u * u - u * u * u * u / 2); }
+    else D = TAU / 2 + (s - TAU);
+    var d = beta * c * D;
+    return {
+      c: c, s: s, beta: beta, gamma: gm, x0: x0, y0: y0, tau: TAU,
+      cTau: c * TAU, d: d, px: x0 + d,
+      Rout: s > 0 ? c * s : 0,
+      Rin: s > TAU ? c * (s - TAU) : 0,
+      x1: x0 + beta * c * TAU / 2
+    };
+  }
+
+  function rr(g, x, y, w, h, r){
+    g.beginPath(); g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  var FONT = 'system-ui,"Segoe UI","Noto Sans Devanagari",Roboto,sans-serif';
+  function pill(g, text, x, y, color, align){
+    g.font = '600 12px ' + FONT;
+    var w = g.measureText(text).width + 14, h = 20;
+    var rx = align === 'right' ? x - w : (align === 'center' ? x - w / 2 : x);
+    g.fillStyle = 'rgba(8,12,24,.85)'; rr(g, rx, y - h / 2, w, h, 10); g.fill();
+    g.strokeStyle = color; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#e8ecf7'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillText(text, rx + 7, y + 0.5);
+  }
+
+  function drawHeat(m){
+    var hw = heat.width, hh = heat.height, a = img.data;
+    a.fill(0);
+    var b = m.beta, ref = 45 * W / 900, ref2 = ref * ref;
+    for (var j = 0; j < hh; j++){
+      var y = (j + 0.5) * CELL, dy = y - m.y0;
+      for (var i = 0; i < hw; i++){
+        var x = (i + 0.5) * CELL;
+        var dx0 = x - m.x0;
+        var r0 = Math.sqrt(dx0 * dx0 + dy * dy);
+        if (r0 > m.Rout) continue;
+        var val = 0, shell = false;
+        var dx1 = x - m.x1;
+        if (m.Rin > 0 && (dx1 * dx1 + dy * dy) < m.Rin * m.Rin){
+          var rx = x - m.px, r2 = rx * rx + dy * dy;
+          if (r2 < 16) continue;
+          var sin2 = dy * dy / r2;
+          var E = (1 - b * b) / Math.pow(1 - b * b * sin2, 1.5) * ref2 / r2;
+          val = b * E * Math.sqrt(sin2);
+        } else {
+          shell = true;
+          var rr0 = Math.max(r0, 10);
+          var sinA = Math.abs(dy) / rr0;
+          val = (ref2 / (rr0 * rr0)) * (m.d * sinA / m.cTau);
+        }
+        var v = Math.min(1, Math.pow(val, 0.45) * 0.8);
+        var k = (j * hw + i) * 4;
+        if (shell){ a[k] = 255; a[k + 1] = 150; a[k + 2] = 60; }
+        else { a[k] = 150; a[k + 1] = 110; a[k + 2] = 255; }
+        a[k + 3] = Math.round(v * 200);
+      }
+    }
+    hctx.putImageData(img, 0, 0);
+    mctx.imageSmoothingEnabled = true;
+    mctx.drawImage(heat, 0, 0, hw * CELL, hh * CELL);
+  }
+
+  function drawLines(m){
+    var g = mctx, b = m.beta, gm = m.gamma, L = W * 3;
+    var smooth = (mode === 'gradual');
+    g.lineCap = 'round';
+    for (var i = 0; i < N; i++){
+      var ca = 1 - 2 * (i + 0.5) / N, sa = Math.sqrt(1 - ca * ca);
+      for (var sg = -1; sg <= 1; sg += 2){
+        var ux = ca, uy = -sg * sa;
+        if (m.s <= 0){
+          g.strokeStyle = 'rgba(74,163,255,.75)'; g.lineWidth = 1.2;
+          g.beginPath(); g.moveTo(m.px + 9 * ux, m.y0 + 9 * uy); g.lineTo(m.px + L * ux, m.y0 + L * uy); g.stroke();
+          continue;
+        }
+        var Qox = m.x0 + m.Rout * ux, Qoy = m.y0 + m.Rout * uy;
+        var th = Math.atan2(gm * sa, ca);
+        var ix = Math.cos(th), iy = -sg * Math.sin(th);
+        var Qix, Qiy;
+        if (m.Rin > 10){
+          var dd = b * m.Rin, sT = Math.sin(th), cT = Math.cos(th);
+          var sr = -dd * cT + Math.sqrt(m.Rin * m.Rin - dd * dd * sT * sT);
+          Qix = m.px + sr * ix; Qiy = m.y0 + sr * iy;
+        } else {
+          Qix = m.px + 10 * ux; Qiy = m.y0 + 10 * uy;
+        }
+        var al = smooth ? 0.6 : 1;
+        g.globalAlpha = al;
+        g.strokeStyle = '#4aa3ff'; g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(m.px + 9 * ix, m.y0 + 9 * iy); g.lineTo(Qix, Qiy); g.stroke();
+        g.strokeStyle = '#ffa94d'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(Qix, Qiy);
+        if (smooth){
+          var len = Math.hypot(Qox - Qix, Qoy - Qiy) * 0.35;
+          g.bezierCurveTo(Qix + len * ix, Qiy + len * iy, Qox - len * ux, Qoy - len * uy, Qox, Qoy);
+        } else g.lineTo(Qox, Qoy);
+        g.stroke();
+        g.strokeStyle = '#8b95ad'; g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(Qox, Qoy); g.lineTo(Qox + L * ux, Qoy + L * uy); g.stroke();
+        g.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawMain(m){
+    var g = mctx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
+    if (mode === 'gradual' && m.s > 0) drawHeat(m);
+
+    g.setLineDash([4, 6]); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, m.y0); g.lineTo(W, m.y0); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(147,160,196,.8)'; g.font = '11px ' + FONT; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+    g.fillText('Z-axis (motion) >', W - 8, m.y0 - 6);
+
+    if (m.s > 0){
+      g.setLineDash([5, 6]); g.lineWidth = 1;
+      g.strokeStyle = 'rgba(255,170,70,.55)';
+      g.beginPath(); g.arc(m.x0, m.y0, m.Rout, 0, TAU2); g.stroke();
+      if (m.Rin > 0){
+        g.strokeStyle = 'rgba(74,163,255,.4)';
+        g.beginPath(); g.arc(m.x1, m.y0, m.Rin, 0, TAU2); g.stroke();
+      }
+      g.setLineDash([]);
+    }
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(m.x0 - 4, m.y0 - 4); g.lineTo(m.x0 + 4, m.y0 + 4);
+    g.moveTo(m.x0 + 4, m.y0 - 4); g.lineTo(m.x0 - 4, m.y0 + 4); g.stroke();
+
+    drawLines(m);
+
+    var gr = g.createRadialGradient(m.px, m.y0, 2, m.px, m.y0, 22);
+    gr.addColorStop(0, 'rgba(255,93,108,.9)'); gr.addColorStop(1, 'rgba(255,93,108,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(m.px, m.y0, 22, 0, TAU2); g.fill();
+    g.fillStyle = '#ff5d6c'; g.beginPath(); g.arc(m.px, m.y0, 7, 0, TAU2); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(m.px - 3.5, m.y0); g.lineTo(m.px + 3.5, m.y0);
+    g.moveTo(m.px, m.y0 - 3.5); g.lineTo(m.px, m.y0 + 3.5); g.stroke();
+
+    var al = 18 + 60 * m.beta, ay = m.y0 - 24;
+    g.strokeStyle = '#ffd36b'; g.fillStyle = '#ffd36b'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(m.px, ay); g.lineTo(m.px + al, ay); g.stroke();
+    g.beginPath(); g.moveTo(m.px + al + 7, ay); g.lineTo(m.px + al - 2, ay - 4); g.lineTo(m.px + al - 2, ay + 4); g.closePath(); g.fill();
+    g.font = '600 12px ' + FONT; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillText('v = ' + m.beta.toFixed(2) + 'c', m.px + al + 12, ay + 4);
+
+    pill(g, 'Charge (+q)', m.px, m.y0 + 28, '#ff5d6c', 'center');
+    pill(g, 'Near: updated field', 10, 18, '#4aa3ff', 'left');
+    pill(g, 'Far: Old field', W - 10, 18, '#8b95ad', 'right');
+    if (m.s > 0){
+      var angs = [70, 55, 40, 25];
+      for (var q = 0; q < angs.length; q++){
+        var a = angs[q] * Math.PI / 180;
+        var tx = m.x0 + m.Rout * Math.cos(a), ty = m.y0 - m.Rout * Math.sin(a);
+        if (tx > 100 && tx < W - 100 && ty > 44 && ty < H - 24){
+          pill(g, 'Delay front', tx, ty, '#ffa94d', 'center'); break;
+        }
+      }
+    }
+  }
+
+  function bInner(rho, m, ref){ return m.beta * m.gamma * ref * ref / (rho * rho); }
+  function bShell(rho, m, ref){
+    var r0 = Math.hypot(rho, m.d);
+    return (ref * ref) / (r0 * r0) * (m.d * (rho / r0) / m.cTau);
+  }
+  function vis(B){ return Math.min(1, Math.pow(B, 0.45) * 0.8); }
+
+  function drawCross(m){
+    var g = cctx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0b1020'; g.fillRect(0, 0, CW, CW);
+    var cx = CW / 2, cy = CW / 2, half = CW / 2 - 12;
+    var ref = 45 * W / 900, rv = 0.32 * W, k = half / rv;
+    var s = m.s;
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(cx, cy, half, 0, TAU2); g.stroke();
+
+    var rin = 0, rout = 0;
+    if (s > 0){ rin = m.Rin / m.gamma; rout = Math.sqrt(Math.max(0, m.Rout * m.Rout - m.d * m.d)); }
+    var rind = Math.min(half, rin * k), routd = Math.min(half, rout * k);
+
+    var NS = 16;
+    for (var i = 0; i < NS; i++){
+      var a = i * TAU2 / NS, ca = Math.cos(a), sa = Math.sin(a);
+      var seg = function(r1, r2, col, w){
+        if (r2 <= r1) return;
+        g.strokeStyle = col; g.lineWidth = w; g.beginPath();
+        g.moveTo(cx + ca * r1, cy + sa * r1); g.lineTo(cx + ca * r2, cy + sa * r2); g.stroke();
+      };
+      if (s <= 0) seg(10, half, 'rgba(120,150,200,.4)', 1);
+      else {
+        var r1 = Math.max(10, rind), r2 = Math.max(10, routd);
+        seg(10, r1, 'rgba(74,163,255,.6)', 1.2);
+        seg(r1, r2, 'rgba(255,170,70,.85)', 1.8);
+        seg(r2, half, 'rgba(130,140,160,.3)', 1);
+      }
+    }
+
+    var msg = '';
+    if (s > 0){
+      if (mode === 'gradual'){
+        g.lineWidth = 2.4;
+        for (var rd = 9; rd <= routd; rd += 2){
+          var rho = rd / k, col, v;
+          if (rho <= rin){ v = vis(bInner(rho, m, ref)); col = '150,110,255'; }
+          else { v = vis(bShell(rho, m, ref)); col = '255,150,60'; }
+          if (v < 0.02) continue;
+          g.strokeStyle = 'rgba(' + col + ',' + (v * 0.8).toFixed(3) + ')';
+          g.beginPath(); g.arc(cx, cy, rd, 0, TAU2); g.stroke();
+        }
+        msg = 'gradual, fading concentric structure';
+      } else msg = 'discrete loops (illustration only)';
+
+      var K = 6, rmin = 0.8 * ref, inv0 = 1 / rmin, inv1 = 1 / rv;
+      for (var q = 0; q < K; q++){
+        var rhoK = 1 / (inv0 + (inv1 - inv0) * q / (K - 1));
+        if (rhoK > rout) continue;
+        var inner = rhoK <= rin;
+        var Bk = inner ? bInner(rhoK, m, ref) : bShell(rhoK, m, ref);
+        var rdK = rhoK * k;
+        var colS = inner ? '155,123,255' : '255,169,77';
+        if (mode === 'lines'){
+          g.strokeStyle = 'rgba(' + colS + ',.9)'; g.lineWidth = 2;
+          g.beginPath(); g.arc(cx, cy, rdK, 0, TAU2); g.stroke();
+        }
+        var w = 0.4 + 1.6 * Math.min(1, Bk);
+        for (var h2 = 0; h2 < 2; h2++){
+          var ph = w * T + h2 * Math.PI;
+          var px = cx + rdK * Math.cos(ph), py = cy - rdK * Math.sin(ph);
+          var tx = -Math.sin(ph), ty = -Math.cos(ph), nx = Math.cos(ph), ny = -Math.sin(ph);
+          g.fillStyle = 'rgba(' + colS + ',.95)';
+          g.beginPath();
+          g.moveTo(px + 7 * tx, py + 7 * ty);
+          g.lineTo(px - 3 * tx + 4 * nx, py - 3 * ty + 4 * ny);
+          g.lineTo(px - 3 * tx - 4 * nx, py - 3 * ty - 4 * ny);
+          g.closePath(); g.fill();
+        }
+      }
+    } else msg = 'v = 0: koi magnetic structure nahi';
+
+    g.fillStyle = '#ff5d6c'; g.beginPath(); g.arc(cx, cy, 6, 0, TAU2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 2, 0, TAU2); g.fill();
+    g.fillStyle = 'rgba(147,160,196,.9)'; g.font = '11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(msg, cx, CW - 4);
+    g.textAlign = 'left';
+    g.fillText('rings: counter-clockwise', 8, 14);
+  }
+
+  var lastPhase = '';
+  function updateReadout(m){
+    $('rBeta').textContent = beta.toFixed(2);
+    $('rGamma').textContent = m.gamma.toFixed(2);
+    $('rBG').textContent = (beta * m.gamma).toFixed(2);
+    var ph = m.s <= 0 ? 'Rest: charge sthir hai, field seedhi radial hai.'
+      : (m.s < m.tau ? 'Kick: charge tez ho raha hai, delay front ban raha hai.'
+      : 'Constant v: delay front bahar fail raha hai, door ka field abhi purana hai.');
+    if (ph !== lastPhase){ $('rPhase').textContent = ph; lastPhase = ph; }
+  }
+
+  function draw(){
+    var m = model();
+    drawMain(m);
+    drawCross(m);
+    updateReadout(m);
+  }
+
+  var last = 0;
+  function frame(ts){
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    if (playing){
+      T += dt * rate;
+      if (T >= totalTime()) T = 0;
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $('speed').addEventListener('input', function(e){
+    beta = parseInt(e.target.value, 10) / 1000;
+    $('speedVal').textContent = beta.toFixed(2) + ' c';
+    T = 0.35;
+    draw();
+  });
+  $('rate').addEventListener('change', function(e){ rate = parseFloat(e.target.value); });
+  $('play').addEventListener('click', function(){
+    playing = !playing;
+    $('play').textContent = playing ? 'Pause' : 'Play';
+  });
+  $('reset').addEventListener('click', function(){ T = 0; draw(); });
+  function setMode(mm){
+    mode = mm;
+    $('mGradual').setAttribute('aria-pressed', mm === 'gradual');
+    $('mLines').setAttribute('aria-pressed', mm === 'lines');
+    $('modeNote').textContent = modeText[mm];
+    draw();
+  }
+  $('mGradual').addEventListener('click', function(){ setMode('gradual'); });
+  $('mLines').addEventListener('click', function(){ setMode('lines'); });
+
+  $('modeNote').textContent = modeText.gradual;
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe($('stage'));
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html> -->
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stationary vs Moving Charge: Delay-Warped Space</title>
+<style>
+  :root{ --bg:#080c18; --card:#0e1428; --line:#222c52; --txt:#e8ecf7; --mut:#8e9bc0; --violet:#9b7bff; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",Roboto,sans-serif}
+  .app{max-width:1280px;margin:0 auto;padding:20px 16px 36px}
+  h1{font-size:clamp(19px,2.4vw,26px);margin:0 0 4px;font-weight:700}
+  .sub{margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.55;max-width:900px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end;margin-bottom:14px}
+  .ctl{display:flex;flex-direction:column;gap:6px}
+  .ctl label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+  .ctl .val{color:var(--txt);font-weight:700;text-transform:none;letter-spacing:0;margin-left:6px}
+  input[type=range]{width:280px;max-width:100%;accent-color:var(--violet)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:#4a5a9a}
+  .chipbtn{padding:7px 11px;font-size:13px;font-weight:600;color:var(--mut)}
+  .clock{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px;padding-bottom:10px}
+  .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+  .card h2{margin:2px 4px 2px;font-size:15px;font-weight:700}
+  .card h2 span{color:var(--mut);font-weight:500;font-size:13px}
+  .tag{display:inline-block;margin:6px 4px 10px;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+  .left .tag{color:#8fd3ff;border-color:#2a4a66}
+  .right .tag{color:#c7b6ff;border-color:#4a3f7a}
+  .stage{width:100%}
+  canvas{display:block;border-radius:10px;max-width:100%}
+  .lbl{margin:12px 4px 6px;font-size:12px;color:var(--mut);letter-spacing:.3px}
+  .planewrap{display:flex;justify-content:center}
+  .note{margin:10px 4px 0;font-size:12.5px;line-height:1.55;color:#b9c4e6;min-height:40px}
+  .foot{margin:12px 2px 0;font-size:11.5px;color:var(--mut);line-height:1.5}
+  @media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Stationary vs Moving Charge: Delay se warp hui space</h1>
+  <p class="sub">Dono panels ek hi clock par hain. Left me charge sthir hai, isliye surfaces flat aur symmetric hain. Right me charge Z-axis par chal raha hai: paas ka hissa turant update hota hai, door ka hissa peeche lagta hai, aur surface curve/warp ho jaati hai. Perpendicular plane (XY) me ek gradual structure banta hai jo bahar ki taraf smoothly fade hota hai. Yahan koi alag lines nahi, sirf surfaces aur gradients hain.</p>
+
+  <section class="controls">
+    <div class="ctl">
+      <label for="speed">Moving charge speed (v/c)<span class="val" id="speedVal">0.60 c</span></label>
+      <input id="speed" type="range" min="1" max="990" step="1" value="600">
+    </div>
+    <div class="ctl">
+      <label>Presets</label>
+      <div class="row">
+        <button class="btn chipbtn" data-v="0.05">Slow 0.05c</button>
+        <button class="btn chipbtn" data-v="0.60">0.60c</button>
+        <button class="btn chipbtn" data-v="0.95">0.95c</button>
+        <button class="btn chipbtn" data-v="0.99">0.99c</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="play">Pause</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <div class="clock" id="clock">t = 0.00 s (shared clock)</div>
+  </section>
+
+  <main class="cols">
+    <section class="card left">
+      <h2>Stationary charge <span>v = 0</span></h2>
+      <span class="tag">Flat, symmetric, no delay warp</span>
+      <div class="stage" id="stageL"><canvas id="sideL"></canvas></div>
+      <div class="lbl">Perpendicular plane (XY)</div>
+      <div class="planewrap"><canvas id="planeL"></canvas></div>
+      <p class="note">Surface flat hai aur gradient radially symmetric. Koi near/far lag nahi, isliye XY-plane me koi structure nahi.</p>
+    </section>
+
+    <section class="card right">
+      <h2>Moving charge <span id="rtitle">v = 0.60c along Z</span></h2>
+      <span class="tag">Delay-warped surface</span>
+      <div class="stage" id="stageR"><canvas id="sideR"></canvas></div>
+      <div class="lbl">Perpendicular plane (XY)</div>
+      <div class="planewrap"><canvas id="planeR"></canvas></div>
+      <p class="note" id="noteR"></p>
+    </section>
+  </main>
+  <p class="foot">Schematic: charge ke paas surface neeche dhansi (potential well) aur Lorentz contraction se Z-direction me sikudti hai (gamma). Door ke hisse peeche khinchte hain (lag ~ v/c x distance), isliye sheet curve hoti hai. Violet gradient ~ (v/c) x E, jo plane me 1/r<sup>2</sup> ki tarah smoothly fade hota hai. Door ka lag ek pedagogical illustration hai.</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var TAU2 = Math.PI * 2;
+  var FONT = 'system-ui,"Segoe UI","Noto Sans Devanagari",Roboto,sans-serif';
+
+  var sideC = [$('sideL'), $('sideR')], planeC = [$('planeL'), $('planeR')];
+  var sideG = [sideC[0].getContext('2d'), sideC[1].getContext('2d')];
+  var planeG = [planeC[0].getContext('2d'), planeC[1].getContext('2d')];
+
+  var W = 500, H = 300, CW = 280, dpr = 1;
+  var beta = 0.6, bS = 0.6, playing = true, scrollW = 0, clock = 0;
+
+  var AZ = 1.4, AX = 0.8, NZ = 44, NX = 26;
+  var PS = 0.7, NP = 22;
+  var YAW = 0.52, PITCH = 0.46, DCAM = 3.2;
+  var cosY = Math.cos(YAW), sinY = Math.sin(YAW), cosP = Math.cos(PITCH), sinP = Math.sin(PITCH);
+  var LIGHT = (function(){ var a = [-0.3, 0.85, 0.45], n = Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]); return [a[0]/n, a[1]/n, a[2]/n]; })();
+  var WORLD_C = 0.75;
+
+  function vis(B){ return Math.min(1, Math.pow(B, 0.45) * 0.8); }
+  function lagFn(b, rho){ return 0.9 * b * rho * (1 - Math.exp(-rho / 0.45)); }
+  function sstep(a, b, x){ var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  function sizeCanvas(c, w, h){
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    c.style.width = w + 'px'; c.style.height = h + 'px';
+  }
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(260, Math.floor($('stageL').clientWidth));
+    H = Math.round(Math.max(260, Math.min(W * 0.64, 420)));
+    CW = Math.floor(Math.max(200, Math.min(280, W)));
+    for (var i = 0; i < 2; i++){ sizeCanvas(sideC[i], W, H); sizeCanvas(planeC[i], CW, CW); }
+    draw();
+  }
+
+  function proj(a, b, c, out){
+    var S = 0.27 * W, cx = W / 2, cy = H * 0.56;
+    var a1 = a * cosY + c * sinY, c1 = -a * sinY + c * cosY;
+    var b2 = b * cosP + c1 * sinP, c2 = c1 * cosP - b * sinP;
+    var p = DCAM / (DCAM + c2);
+    out[0] = cx + S * a1 * p; out[1] = cy - S * b2 * p; out[2] = c2;
+  }
+
+  function normals(pa, pb, pc, ni, nj, lit){
+    for (var i = 0; i <= ni; i++){
+      for (var j = 0; j <= nj; j++){
+        var i0 = Math.max(0, i - 1), i1 = Math.min(ni, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nj, j + 1);
+        var A = i1 * (nj + 1) + j, B = i0 * (nj + 1) + j, C = i * (nj + 1) + j1, D = i * (nj + 1) + j0;
+        var ta = pa[A] - pa[B], tb = pb[A] - pb[B], tc = pc[A] - pc[B];
+        var ua = pa[C] - pa[D], ub = pb[C] - pb[D], uc = pc[C] - pc[D];
+        var na = tb * uc - tc * ub, nb = tc * ua - ta * uc, nc = ta * ub - tb * ua;
+        var l = Math.sqrt(na * na + nb * nb + nc * nc) || 1;
+        lit[i * (nj + 1) + j] = 0.5 + 0.7 * Math.abs((na * LIGHT[0] + nb * LIGHT[1] + nc * LIGHT[2]) / l);
+      }
+    }
+  }
+
+  function renderScene(g, b, gm, sw){
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0a0f1f'; g.fillRect(0, 0, W, H);
+    var quads = [], o = [0, 0, 0];
+    var gz = Math.pow(gm, 0.7), amp = 0.5 * b;
+
+    var nv = (NZ + 1) * (NX + 1);
+    var pa = new Float32Array(nv), pb = new Float32Array(nv), pc = new Float32Array(nv);
+    var gl = new Float32Array(nv), lit = new Float32Array(nv);
+    var sx = new Float32Array(nv), sy = new Float32Array(nv), sd = new Float32Array(nv);
+    var i, j, idx;
+    for (i = 0; i <= NZ; i++){
+      var z = -AZ + 2 * AZ * i / NZ;
+      for (j = 0; j <= NX; j++){
+        var x = -AX + 2 * AX * j / NX;
+        var R = Math.sqrt(gz * gz * z * z + x * x);
+        idx = i * (NX + 1) + j;
+        pa[idx] = z - lagFn(b, Math.abs(x));
+        pb[idx] = -amp / Math.sqrt(1 + (R / 0.28) * (R / 0.28));
+        pc[idx] = x;
+        gl[idx] = Math.pow(1 + (R / 0.22) * (R / 0.22), -0.8);
+        proj(pa[idx], pb[idx], pc[idx], o);
+        sx[idx] = o[0]; sy[idx] = o[1]; sd[idx] = o[2];
+      }
+    }
+    normals(pa, pb, pc, NZ, NX, lit);
+    for (i = 0; i < NZ; i++){
+      for (j = 0; j < NX; j++){
+        var a0 = i * (NX + 1) + j, a1 = a0 + 1, a2 = a0 + NX + 2, a3 = a0 + NX + 1;
+        var gAvg = (gl[a0] + gl[a1] + gl[a2] + gl[a3]) / 4;
+        var lAvg = (lit[a0] + lit[a1] + lit[a2] + lit[a3]) / 4;
+        var zc = -AZ + 2 * AZ * (i + 0.5) / NZ, xc = -AX + 2 * AX * (j + 0.5) / NX;
+        var par = (Math.floor((zc + sw) / 0.25) + Math.floor((xc + 10) / 0.25)) & 1;
+        var t = Math.pow(gAvg, 0.9), k = lAvg * (par ? 1.06 : 0.94);
+        var r = Math.min(255, (11 + 59 * t) * k), gg = Math.min(255, (19 + 131 * t) * k), bb = Math.min(255, (42 + 193 * t) * k);
+        quads.push({ d: (sd[a0] + sd[a1] + sd[a2] + sd[a3]) / 4, solid: true,
+          x: [sx[a0], sx[a1], sx[a2], sx[a3]], y: [sy[a0], sy[a1], sy[a2], sy[a3]],
+          c: 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')' });
+      }
+    }
+
+    var npv = (NP + 1) * (NP + 1);
+    var qa = new Float32Array(npv), qb = new Float32Array(npv), qc = new Float32Array(npv);
+    var al = new Float32Array(npv), vv = new Float32Array(npv), ql = new Float32Array(npv);
+    var tx = new Float32Array(npv), ty = new Float32Array(npv), td = new Float32Array(npv);
+    for (i = 0; i <= NP; i++){
+      var xs = -PS + 2 * PS * i / NP;
+      for (j = 0; j <= NP; j++){
+        var ys = -PS + 2 * PS * j / NP;
+        var rho = Math.sqrt(xs * xs + ys * ys);
+        idx = i * (NP + 1) + j;
+        qa[idx] = -lagFn(b, rho); qb[idx] = ys; qc[idx] = xs;
+        var mask = 1 - sstep(0.35 * PS, PS, rho);
+        var B = b * gm * 0.0484 / (rho * rho + 0.0016);
+        vv[idx] = vis(B); al[idx] = mask;
+        proj(qa[idx], qb[idx], qc[idx], o);
+        tx[idx] = o[0]; ty[idx] = o[1]; td[idx] = o[2];
+      }
+    }
+    normals(qa, qb, qc, NP, NP, ql);
+    for (i = 0; i < NP; i++){
+      for (j = 0; j < NP; j++){
+        var b0 = i * (NP + 1) + j, b1 = b0 + 1, b2 = b0 + NP + 2, b3 = b0 + NP + 1;
+        var mAvg = (al[b0] + al[b1] + al[b2] + al[b3]) / 4;
+        if (mAvg < 0.01) continue;
+        var vAvg = (vv[b0] + vv[b1] + vv[b2] + vv[b3]) / 4;
+        var qlAvg = (ql[b0] + ql[b1] + ql[b2] + ql[b3]) / 4;
+        var m = Math.min(1, vAvg * 1.6), sh = 0.8 + 0.35 * (qlAvg - 0.5);
+        var pr = (130 + 25 * m) * sh, pg = (150 - 35 * m) * sh, pbv = (210 + 45 * m) * sh;
+        var a = (0.06 + 0.75 * vAvg) * mAvg;
+        quads.push({ d: (td[b0] + td[b1] + td[b2] + td[b3]) / 4, solid: false,
+          x: [tx[b0], tx[b1], tx[b2], tx[b3]], y: [ty[b0], ty[b1], ty[b2], ty[b3]],
+          c: 'rgba(' + (Math.min(255, pr) | 0) + ',' + (Math.min(255, pg) | 0) + ',' + (Math.min(255, pbv) | 0) + ',' + a.toFixed(3) + ')' });
+      }
+    }
+
+    quads.sort(function(p, q){ return q.d - p.d; });
+    for (var n = 0; n < quads.length; n++){
+      var Q = quads[n];
+      g.fillStyle = Q.c;
+      g.beginPath(); g.moveTo(Q.x[0], Q.y[0]); g.lineTo(Q.x[1], Q.y[1]); g.lineTo(Q.x[2], Q.y[2]); g.lineTo(Q.x[3], Q.y[3]); g.closePath();
+      g.fill();
+      if (Q.solid){ g.strokeStyle = Q.c; g.lineWidth = 0.8; g.stroke(); }
+    }
+
+    proj(0, 0.02, 0, o);
+    var chx = o[0], chy = o[1];
+    var halo = g.createRadialGradient(chx, chy, 1, chx, chy, 24);
+    halo.addColorStop(0, 'rgba(255,93,108,.85)'); halo.addColorStop(1, 'rgba(255,93,108,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(chx, chy, 24, 0, TAU2); g.fill();
+    g.fillStyle = '#ff5d6c'; g.beginPath(); g.arc(chx, chy, 6.5, 0, TAU2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(chx - 2, chy - 2, 1.8, 0, TAU2); g.fill();
+
+    g.font = '11px ' + FONT; g.fillStyle = 'rgba(142,155,192,.95)'; g.textBaseline = 'alphabetic';
+    proj(0, PS + 0.04, 0, o);
+    g.textAlign = 'center'; g.fillText('perpendicular plane', o[0], Math.max(12, o[1] - 4));
+    g.textAlign = 'right'; g.fillText('Z >', W - 8, H - 8);
+    g.textAlign = 'left';
+    g.fillText(b > 0.005 ? 'delay se warp hui surface' : 'flat surface, no delay', 8, H - 8);
+
+    if (b > 0.005){
+      var len = 14 + 40 * b, ay = chy - 26;
+      g.fillStyle = '#ffd36b';
+      g.fillRect(chx, ay - 1.5, len, 3);
+      g.beginPath(); g.moveTo(chx + len + 8, ay); g.lineTo(chx + len - 1, ay - 5); g.lineTo(chx + len - 1, ay + 5); g.closePath(); g.fill();
+      g.font = '600 12px ' + FONT; g.textAlign = 'left';
+      g.fillText('v = ' + b.toFixed(2) + 'c', chx + len + 13, ay + 4);
+    }
+  }
+
+  function drawPlane(g, b, gm){
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0a0f1f'; g.fillRect(0, 0, CW, CW);
+    var cx = CW / 2, cy = CW / 2, half = CW / 2 - 10;
+    g.fillStyle = 'rgba(120,140,200,.07)';
+    g.beginPath(); g.arc(cx, cy, half, 0, TAU2); g.fill();
+    if (b > 0.005){
+      var gr = g.createRadialGradient(cx, cy, 0, cx, cy, half);
+      for (var s = 0; s <= 30; s++){
+        var f = s / 30, rho = Math.max(f, 0.03) * 0.8;
+        var v = vis(b * gm * 0.0484 / (rho * rho + 0.0016));
+        gr.addColorStop(f, 'rgba(150,110,255,' + (v * 0.85).toFixed(3) + ')');
+      }
+      g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, half, 0, TAU2); g.fill();
+    }
+    g.fillStyle = '#ff5d6c'; g.beginPath(); g.arc(cx, cy, 6, 0, TAU2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 2, 0, TAU2); g.fill();
+    g.font = '11px ' + FONT; g.fillStyle = 'rgba(142,155,192,.9)'; g.textAlign = 'center';
+    g.fillText(b > 0.005 ? 'gradual structure, bahar fade' : 'flat plane: koi structure nahi', cx, CW - 3);
+  }
+
+  var lastNote = '', lastTitle = '';
+  function draw(){
+    var gmR = 1 / Math.sqrt(1 - bS * bS);
+    renderScene(sideG[0], 0, 1, 0);
+    drawPlane(planeG[0], 0, 1);
+    renderScene(sideG[1], bS, gmR, scrollW);
+    drawPlane(planeG[1], bS, gmR);
+
+    var title = 'v = ' + bS.toFixed(2) + 'c along Z';
+    if (title !== lastTitle){ $('rtitle').textContent = title; lastTitle = title; }
+    var note = 'v/c = ' + bS.toFixed(2) + ', gamma = ' + gmR.toFixed(2) +
+      '. Paas ka hissa updated, door ka hissa peeche lagta hai: surface curve hoti hai aur XY-plane me gradual structure sustained hai. ' +
+      (bS < 0.1 ? 'Slow speed par surface lagbhag flat rehti hai.' : (bS > 0.9 ? 'Speed c ke paas: warp aur structure bahut strong.' : ''));
+    if (note !== lastNote){ $('noteR').textContent = note; lastNote = note; }
+    $('clock').textContent = 't = ' + clock.toFixed(2) + ' s (shared clock)';
+  }
+
+  var last = 0;
+  function frame(ts){
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    var changed = (bS !== beta);
+    if (changed){
+      bS += (beta - bS) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(beta - bS) < 1e-4) bS = beta;
+    }
+    if (playing){ scrollW += bS * WORLD_C * dt; clock += dt; }
+    if (playing || changed) draw();
+    requestAnimationFrame(frame);
+  }
+
+  function setBeta(v){
+    beta = Math.max(0.001, Math.min(0.99, v));
+    $('speed').value = Math.round(beta * 1000);
+    $('speedVal').textContent = beta.toFixed(2) + ' c';
+  }
+  $('speed').addEventListener('input', function(e){ setBeta(parseInt(e.target.value, 10) / 1000); });
+  var chips = document.querySelectorAll('.chipbtn');
+  for (var i = 0; i < chips.length; i++){
+    chips[i].addEventListener('click', function(e){ setBeta(parseFloat(e.currentTarget.getAttribute('data-v'))); });
+  }
+  $('play').addEventListener('click', function(){
+    playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play';
+  });
+  $('reset').addEventListener('click', function(){ scrollW = 0; clock = 0; bS = beta; draw(); });
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe($('stageL'));
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
